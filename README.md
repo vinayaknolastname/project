@@ -4,7 +4,7 @@
 Master of Computer Applications — Fourth Semester  
 Centre for Distance & Online Education, Chandigarh University
 
-**GitHub:** https://github.com/vinayak70/cartingo
+**GitHub:** https://github.com/vinayaknolastname/cartingo
 
 **Assignment soft copy (DOCX):** `docs/Vinayak_23ONMCR-753_Major_Project.docx`
 
