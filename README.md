@@ -1,14 +1,18 @@
-# GoCart — Multi-Vendor E-Commerce Platform
+# Cartingo — Multi-Vendor E-Commerce Platform
 
 **Major Project (23ONMCR-753)**  
 Master of Computer Applications — Fourth Semester  
 Centre for Distance & Online Education, Chandigarh University
 
+**GitHub:** https://github.com/vinayak70/cartingo
+
+**Assignment soft copy (DOCX):** `docs/Vinayak_23ONMCR-753_Major_Project.docx`
+
 ---
 
 ## 1. Project Title
 
-**GoCart: A Multi-Vendor E-Commerce Web Application**
+**Cartingo: A Multi-Vendor E-Commerce Web Application**
 
 ## 2. Objective
 
