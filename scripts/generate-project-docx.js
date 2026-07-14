@@ -1,61 +1,98 @@
-const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, ExternalHyperlink, BorderStyle, LevelFormat } = require('docx');
+const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, ExternalHyperlink, LevelFormat, Table, TableRow, TableCell, WidthType, BorderStyle, ShadingType } = require('docx');
 const fs = require('fs');
 const path = require('path');
 
-// Update this after creating the GitHub repository
-const GITHUB_URL = process.env.GITHUB_URL || 'https://github.com/vinayakarya/cartingo';
+const GITHUB_URL = process.env.GITHUB_URL || 'https://github.com/vinayaknolastname/project';
 const STUDENT_NAME = process.env.STUDENT_NAME || 'Vinayak';
 const COURSE_CODE = '23ONMCR-753';
 const PROJECT_TITLE = 'Cartingo: A Multi-Vendor E-Commerce Web Application';
 
+const thin = { style: BorderStyle.SINGLE, size: 4, color: '666666' };
+const borders = { top: thin, bottom: thin, left: thin, right: thin };
+
 function h1(text) {
-  return new Paragraph({
-    text,
-    heading: HeadingLevel.HEADING_1,
-    spacing: { before: 360, after: 200 },
-  });
+  return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 360, after: 200 } });
 }
-
 function h2(text) {
-  return new Paragraph({
-    text,
-    heading: HeadingLevel.HEADING_2,
-    spacing: { before: 280, after: 160 },
-  });
+  return new Paragraph({ text, heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 160 } });
 }
-
+function h3(text) {
+  return new Paragraph({ text, heading: HeadingLevel.HEADING_3, spacing: { before: 200, after: 120 } });
+}
 function p(...runs) {
   return new Paragraph({
-    children: runs.map((r) => (typeof r === 'string' ? new TextRun(r) : r)),
+    children: runs.map((r) => (typeof r === 'string' ? new TextRun({ text: r, font: 'Times New Roman', size: 24 }) : r)),
     spacing: { after: 140, line: 360 },
     alignment: AlignmentType.JUSTIFIED,
   });
 }
-
 function bullet(text) {
   return new Paragraph({
-    text,
+    children: [new TextRun({ text, font: 'Times New Roman', size: 24 })],
     numbering: { reference: 'bullets', level: 0 },
     spacing: { after: 80, line: 360 },
   });
 }
-
+function numbered(text) {
+  return new Paragraph({
+    children: [new TextRun({ text, font: 'Times New Roman', size: 24 })],
+    numbering: { reference: 'numbers', level: 0 },
+    spacing: { after: 80, line: 360 },
+  });
+}
 function blank() {
-  return new Paragraph({ text: '', spacing: { after: 120 } });
+  return new Paragraph({ text: '', spacing: { after: 100 } });
+}
+function mono(...lines) {
+  return lines.map(
+    (line) =>
+      new Paragraph({
+        children: [new TextRun({ text: line || ' ', font: 'Courier New', size: 16 })],
+        spacing: { after: 40, line: 240 },
+      })
+  );
+}
+function caption(text) {
+  return new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { before: 80, after: 200 },
+    children: [new TextRun({ text, italics: true, size: 20, font: 'Times New Roman' })],
+  });
+}
+function cell(text, opts = {}) {
+  return new TableCell({
+    borders,
+    width: { size: opts.width || 2340, type: WidthType.DXA },
+    shading: opts.header ? { type: ShadingType.CLEAR, fill: 'E8EEF5' } : undefined,
+    children: [
+      new Paragraph({
+        children: [
+          new TextRun({
+            text,
+            bold: !!opts.header,
+            font: 'Times New Roman',
+            size: opts.header ? 20 : 18,
+          }),
+        ],
+        spacing: { before: 60, after: 60 },
+      }),
+    ],
+  });
+}
+function simpleTable(headers, rows) {
+  const colW = Math.floor(9000 / headers.length);
+  return new Table({
+    width: { size: 9000, type: WidthType.DXA },
+    rows: [
+      new TableRow({ children: headers.map((h) => cell(h, { header: true, width: colW })) }),
+      ...rows.map((r) => new TableRow({ children: r.map((c) => cell(String(c), { width: colW })) })),
+    ],
+  });
 }
 
 const doc = new Document({
   styles: {
-    default: {
-      document: {
-        styles: [
-          {
-            id: 'Normal',
-            run: { font: 'Times New Roman', size: 24 }, // 12pt
-          },
-        ],
-      },
-    },
+    default: { document: { styles: [{ id: 'Normal', run: { font: 'Times New Roman', size: 24 } }] } },
     paragraphStyles: [
       {
         id: 'Heading1',
@@ -74,6 +111,15 @@ const doc = new Document({
         quickStyle: true,
         run: { size: 26, bold: true, font: 'Times New Roman' },
         paragraph: { spacing: { before: 280, after: 160 } },
+      },
+      {
+        id: 'Heading3',
+        name: 'Heading 3',
+        basedOn: 'Normal',
+        next: 'Normal',
+        quickStyle: true,
+        run: { size: 24, bold: true, font: 'Times New Roman' },
+        paragraph: { spacing: { before: 200, after: 120 } },
       },
     ],
   },
@@ -108,273 +154,401 @@ const doc = new Document({
   sections: [
     {
       properties: {
-        page: {
-          margin: { top: 1440, bottom: 1440, left: 1800, right: 1800 }, // ~1.25 inch sides
-        },
+        page: { margin: { top: 1440, bottom: 1440, left: 1800, right: 1800 } },
       },
       children: [
-        // TITLE PAGE
-        blank(), blank(), blank(),
+        blank(), blank(),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 200 },
+          spacing: { after: 160 },
           children: [new TextRun({ text: 'CENTRE FOR DISTANCE & ONLINE EDUCATION', bold: true, size: 28, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 400 },
+          spacing: { after: 360 },
           children: [new TextRun({ text: 'CHANDIGARH UNIVERSITY', bold: true, size: 32, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 200 },
+          spacing: { after: 160 },
           children: [new TextRun({ text: 'MAJOR PROJECT REPORT', bold: true, size: 30, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 400 },
+          spacing: { after: 360 },
           children: [new TextRun({ text: `(Course Code: ${COURSE_CODE})`, size: 24, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 200 },
-          children: [new TextRun({ text: 'Submitted in partial fulfilment of the requirements for the award of', size: 22, font: 'Times New Roman', italics: true })],
+          spacing: { after: 120 },
+          children: [new TextRun({ text: 'Submitted in partial fulfilment of the requirements for the award of', size: 22, italics: true, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 400 },
+          spacing: { after: 360 },
           children: [new TextRun({ text: 'Master of Computer Applications (MCA)', bold: true, size: 26, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 200 },
+          spacing: { after: 100 },
           children: [new TextRun({ text: 'Project Title', size: 22, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 400 },
+          spacing: { after: 360 },
           children: [new TextRun({ text: PROJECT_TITLE, bold: true, size: 28, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 120 },
+          spacing: { after: 80 },
           children: [new TextRun({ text: 'Submitted by', size: 22, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 400 },
+          spacing: { after: 80 },
           children: [new TextRun({ text: STUDENT_NAME, bold: true, size: 26, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 120 },
-          children: [new TextRun({ text: 'Fourth Semester', size: 22, font: 'Times New Roman' })],
+          spacing: { after: 80 },
+          children: [new TextRun({ text: 'Fourth Semester | Academic Year 2025–26', size: 22, font: 'Times New Roman' })],
+        }),
+        blank(),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 80 },
+          children: [new TextRun({ text: 'Project Source Code (GitHub)', bold: true, size: 22, font: 'Times New Roman' })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 200 },
-          children: [new TextRun({ text: `Academic Year: 2025–26`, size: 22, font: 'Times New Roman' })],
+          children: [
+            new ExternalHyperlink({
+              children: [new TextRun({ text: GITHUB_URL, color: '0563C1', underline: {}, size: 22, font: 'Times New Roman' })],
+              link: GITHUB_URL,
+            }),
+          ],
         }),
 
-        // DECLARATION
         h1('1. Declaration'),
-        p(`I hereby declare that the major project titled “${PROJECT_TITLE}” submitted for the course ${COURSE_CODE} is my original individual work. The project has been completed under the guidelines of Centre for Distance & Online Education, Chandigarh University. The source code and report contents are prepared by me and have not been submitted elsewhere for any degree or diploma.`),
-        blank(),
-        p(new TextRun({ text: `Name: ${STUDENT_NAME}`, bold: true })),
-        p('Date: _______________'),
-        p('Signature: _______________'),
+        p(`I hereby declare that the major project titled “${PROJECT_TITLE}” submitted for the course ${COURSE_CODE} is my original individual work prepared under the guidelines of Centre for Distance & Online Education, Chandigarh University. The contents of this report and the source code available on GitHub are submitted for evaluation of the MCA Major Project.`),
+        p(new TextRun({ text: `Name: ${STUDENT_NAME}`, bold: true, font: 'Times New Roman', size: 24 })),
+        p('Date: _______________     Signature: _______________'),
 
-        // ACKNOWLEDGEMENT
         h1('2. Acknowledgement'),
-        p('I express my sincere gratitude to Chandigarh University and the Centre for Distance & Online Education for providing the opportunity to undertake this major project. I thank the faculty members and mentors for their guidance in software engineering practices, database design, and modern web application development. I also acknowledge the open learning ecosystem of tools such as Node.js, Next.js, Express.js, and MySQL that enabled practical implementation of this project.'),
+        p('I thank Chandigarh University (CDOE) for providing the opportunity to complete this major project. Guidance related to software engineering, database design, and full-stack web development helped me convert academic concepts into a working multi-vendor e-commerce system. I also acknowledge Node.js, Next.js, Express.js, MySQL, and related open technologies used to build the prototype.'),
 
-        // ABSTRACT
         h1('3. Abstract'),
-        p(`${PROJECT_TITLE} is a full-stack multi-vendor e-commerce web application developed as the MCA Fourth Semester Major Project (${COURSE_CODE}). The system allows customers to browse products, manage cart and addresses, apply coupons, place orders, and submit product ratings. Store owners can register shops, add and manage products, and process orders. Administrators can approve stores, manage coupons, and monitor platform statistics.`),
-        p('The application follows a three-tier architecture: Next.js (React) frontend, Node.js Express REST API backend, and MySQL 8 relational database. Redux Toolkit is used for client-side cart and session UI state, while persistent business data is stored in MySQL. The project demonstrates Software Development Life Cycle (SDLC) steps including requirement analysis, design, coding, implementation, and testing.'),
-        p(new TextRun({ text: 'Keywords: ', bold: true }), 'E-Commerce, Multi-Vendor Marketplace, Next.js, Node.js, Express.js, MySQL, RDBMS, MCA Major Project'),
+        p(`${PROJECT_TITLE} is a full-stack multi-vendor e-commerce web application developed for MCA Fourth Semester Major Project (${COURSE_CODE}). Customers can browse products, manage cart/addresses, apply coupons, place orders, and rate products. Store owners manage catalog and orders. Administrators approve stores, manage coupons, and monitor dashboards.`),
+        p('The system is implemented using a three-tier architecture: Next.js frontend, Express REST backend, and MySQL RDBMS. This report describes objectives, resources, SDLC, architecture, process flows, database design, implementation, testing, and conclusions.'),
+        p(new TextRun({ text: 'Keywords: ', bold: true, font: 'Times New Roman', size: 24 }), 'E-Commerce, Multi-Vendor Marketplace, Next.js, Node.js, Express, MySQL, Architecture, SDLC, MCA'),
 
-        // PROJECT LINK
         h1('4. Project Source Code (GitHub Link)'),
-        p('The complete source code of this major project is available on GitHub at the following repository link:'),
+        p('The complete project source code (frontend, backend, database schema, and seed scripts) is hosted on GitHub:'),
         blank(),
         new Paragraph({
-          spacing: { after: 200, line: 360 },
+          spacing: { after: 160, line: 360 },
           children: [
             new TextRun({ text: 'GitHub Repository: ', bold: true, font: 'Times New Roman', size: 24 }),
             new ExternalHyperlink({
-              children: [
-                new TextRun({
-                  text: GITHUB_URL,
-                  style: 'Hyperlink',
-                  color: '0563C1',
-                  underline: {},
-                  font: 'Times New Roman',
-                  size: 24,
-                }),
-              ],
+              children: [new TextRun({ text: GITHUB_URL, color: '0563C1', underline: {}, font: 'Times New Roman', size: 24 })],
               link: GITHUB_URL,
             }),
           ],
         }),
-        p('Clone command:'),
         new Paragraph({
-          spacing: { after: 140, line: 360 },
+          spacing: { after: 140 },
           children: [new TextRun({ text: `git clone ${GITHUB_URL}.git`, font: 'Courier New', size: 20 })],
         }),
-        p('Please open the GitHub link above to review the full project source code, folder structure, database schema, and run instructions.'),
+        p('Examiners and evaluators can open the above link to review source code, API routes, MySQL schema, and run instructions.'),
 
-        // INTRODUCTION
         h1('5. Introduction'),
         h2('5.1 Problem Statement'),
-        p('Traditional single-store e-commerce systems do not efficiently support multiple independent sellers on one platform. There is a need for a multi-vendor marketplace where sellers can register stores, manage inventory, and fulfill orders, while a central admin verifies sellers and controls coupons and platform analytics.'),
+        p('Single-store e-commerce systems do not efficiently support multiple independent sellers on one platform. A multi-vendor marketplace is required where sellers register stores, publish products, and process orders, while an admin verifies sellers and manages coupons and analytics.'),
         h2('5.2 Objectives'),
-        bullet('To develop a multi-vendor e-commerce web application using modern web technologies.'),
-        bullet('To implement role-based modules for Customer, Store Owner, and Admin.'),
-        bullet('To persist application data using MySQL RDBMS.'),
-        bullet('To expose business operations through a Node.js Express REST API.'),
-        bullet('To prepare documentation as per university major project guidelines.'),
-        h2('5.3 Broad Area of Application'),
+        bullet('Develop a multi-vendor e-commerce web application using modern technologies.'),
+        bullet('Provide Customer, Store Owner, and Admin modules.'),
+        bullet('Persist business data in MySQL RDBMS.'),
+        bullet('Expose operations through a Node.js Express REST API.'),
+        bullet('Document architecture, flows, and implementation for university evaluation.'),
+        h2('5.3 Broad Areas'),
         bullet('Database Management Systems'),
         bullet('Software Engineering'),
         bullet('Application Development Technologies'),
-        bullet('Computer Communication and Networking (HTTP REST / TCP-IP based web)'),
+        bullet('Computer Communication & Networking (HTTP/REST over TCP-IP)'),
 
-        // RESOURCES
-        h1('6. Resources Required (Synopsis Details)'),
-        h2('6.1 Hardware Requirements'),
+        h1('6. Resources Required'),
+        h2('6.1 Hardware'),
         bullet('Processor: Pentium-IV or above'),
         bullet('RAM: Minimum 2 GB (8 GB recommended)'),
         bullet('Hard Disk: Minimum 40 GB free space'),
-        bullet('Graphics card / display and standard interfaces'),
-        h2('6.2 Software Requirements'),
-        bullet('Front-end / IDE: Visual Studio Code, Next.js 15, React 19, Tailwind CSS'),
-        bullet('Coding Technology: JavaScript'),
-        bullet('Backend: Node.js + Express.js'),
-        bullet('RDBMS: MySQL 8 (mysql2 driver)'),
-        bullet('State Management: Redux Toolkit'),
-        bullet('Operating System: Windows 10 / macOS / Linux'),
-        bullet('Tools: Docker (optional for MySQL), npm, Git, GitHub'),
-
-        // SDLC
-        h1('7. SDLC of the Project'),
-        h2('7.1 Phase 1 — Identification'),
-        p('In this phase the problem was identified as the need for a multi-vendor shopping platform. Tools selected were Next.js for UI, Express for API, and MySQL for storage. Hardware and software requirements were listed as per university synopsis format.'),
-        h2('7.2 Phase 2 — Development'),
-        p('Design included ER modeling for users, stores, products, addresses, coupons, orders, order items, and ratings. Implementation covered frontend pages, REST APIs, database schema creation, and seed data for demonstration.'),
-        h2('7.3 Phase 3 — Documentation & Evaluation'),
-        p('Project report, source code repository, run instructions, and presentation materials were prepared for internal/external evaluation as defined for course code 23ONMCR-753.'),
-
-        // DESIGN
-        h1('8. System Design'),
-        h2('8.1 Architecture'),
-        p('The system uses a three-tier architecture:'),
-        bullet('Presentation Layer: Next.js frontend (port 3000)'),
-        bullet('Application Layer: Express REST API (port 5000)'),
-        bullet('Data Layer: MySQL 8 database (port 3306)'),
-        h2('8.2 Database Design (MySQL Tables)'),
-        bullet('users — customer/admin/seller identity'),
-        bullet('stores — seller shops with approval status'),
-        bullet('products — catalog items linked to stores'),
-        bullet('addresses — delivery addresses'),
-        bullet('coupons — discount codes'),
-        bullet('orders — purchase headers'),
-        bullet('order_items — line items of an order'),
-        bullet('ratings — product reviews'),
-        h2('8.3 Modules'),
-        bullet('Customer Module: Home, Shop, Product details, Cart, Orders, Ratings'),
-        bullet('Store Module: Dashboard, Add Product, Manage Product, Orders'),
-        bullet('Admin Module: Dashboard, Live Stores, Approve Stores, Coupons'),
-
-        // IMPLEMENTATION
-        h1('9. Coding & Implementation'),
-        h2('9.1 Frontend Implementation'),
-        p('The frontend is built with Next.js App Router. Public routes serve the customer experience. Authenticated-style dashboards for store and admin are provided under /store and /admin. Redux slices manage cart, product list cache, addresses, and ratings in the browser after data is loaded from the API.'),
-        h2('9.2 Backend Implementation'),
-        p('The Express server exposes REST endpoints under /api for products, stores, orders, coupons, addresses, ratings, and dashboards. The mysql2 connection pool communicates with MySQL. Schema and seed scripts initialize demo data for evaluation.'),
-        h2('9.3 Important API Endpoints'),
-        bullet('GET /api/products — list products'),
-        bullet('POST /api/products — add product'),
-        bullet('GET /api/stores — list/filter stores'),
-        bullet('POST /api/stores — create store application'),
-        bullet('GET/POST /api/orders — fetch/place orders'),
-        bullet('GET/POST/DELETE /api/coupons — coupon management'),
-        bullet('GET /api/dashboard/admin — admin analytics'),
-        bullet('GET /api/dashboard/store — seller analytics'),
-
-        // HOW TO RUN
-        h1('10. How to Run the Project'),
-        new Paragraph({
-          spacing: { after: 80, line: 360 },
-          numbering: { reference: 'numbers', level: 0 },
-          children: [new TextRun('Clone the repository from GitHub:')],
-        }),
-        new Paragraph({
-          spacing: { after: 120 },
-          children: [new TextRun({ text: `git clone ${GITHUB_URL}.git && cd cartingo`, font: 'Courier New', size: 20 })],
-        }),
-        new Paragraph({
-          spacing: { after: 80, line: 360 },
-          numbering: { reference: 'numbers', level: 0 },
-          children: [new TextRun('Start MySQL (Docker): npm run db:up')],
-        }),
-        new Paragraph({
-          spacing: { after: 80, line: 360 },
-          numbering: { reference: 'numbers', level: 0 },
-          children: [new TextRun('Initialize & seed DB: npm run db:init && npm run db:seed')],
-        }),
-        new Paragraph({
-          spacing: { after: 80, line: 360 },
-          numbering: { reference: 'numbers', level: 0 },
-          children: [new TextRun('Start backend: npm run dev:server  (http://localhost:5000)')],
-        }),
-        new Paragraph({
-          spacing: { after: 160, line: 360 },
-          numbering: { reference: 'numbers', level: 0 },
-          children: [new TextRun('Start frontend: npm run dev  (http://localhost:3000)')],
-        }),
-        p(new TextRun({ text: 'Demo coupons: ', bold: true }), 'OFF20, NEW20, OFF10'),
-        p(new TextRun({ text: 'Local DB (Docker): ', bold: true }), 'host 127.0.0.1, database gocart, user gocart, password gocart123'),
-
-        // TESTING
-        h1('11. Testing'),
-        bullet('Unit/manual API checks for product listing, store approval, coupon create/delete.'),
-        bullet('Functional testing of cart add/remove, address save, and place order flow.'),
-        bullet('Admin dashboard metric verification after seeding sample orders.'),
-        bullet('UI testing of customer, store, and admin routes on desktop and mobile widths.'),
-
-        // APPLICATIONS
-        h1('12. Application / Scope'),
-        p('This project can be used as a base for campus marketplace systems, local seller platforms, and SME online store networks. Future enhancements may include payment gateway integration, JWT authentication, image upload service, and deployment on cloud hosting.'),
-
-        // CONCLUSION
-        h1('13. Conclusion'),
-        p(`The major project “${PROJECT_TITLE}” successfully demonstrates end-to-end full-stack development using Next.js, Node.js/Express, and MySQL. It fulfills the learning objectives of the MCA major project by combining software engineering practices with practical RDBMS-backed application development. The GitHub repository contains the complete source code for evaluation and future enhancement.`),
-
-        // BIBLIOGRAPHY
-        h1('14. Bibliography (APA Style)'),
-        p('Mozilla Developer Network. (n.d.). Web technology for developers. https://developer.mozilla.org/'),
-        p('Next.js Documentation. (n.d.). https://nextjs.org/docs'),
-        p('Express.js Documentation. (n.d.). https://expressjs.com/'),
-        p('Oracle. (n.d.). MySQL 8.0 reference manual. https://dev.mysql.com/doc/'),
-        p('Redux Toolkit Documentation. (n.d.). https://redux-toolkit.js.org/'),
-        p('Chandigarh University, Centre for Distance & Online Education. (n.d.). Guidelines for Major Project (23ONMCR-753).'),
-
-        blank(), blank(),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          children: [new TextRun({ text: '— End of Report Soft Copy —', italics: true, size: 22 })],
-        }),
+        bullet('Standard display/graphics interface'),
+        h2('6.2 Software'),
+        simpleTable(
+          ['Category', 'Technology'],
+          [
+            ['Front-end / IDE', 'VS Code, Next.js 15, React 19, Tailwind CSS'],
+            ['Coding Language', 'JavaScript'],
+            ['Backend', 'Node.js + Express.js'],
+            ['RDBMS', 'MySQL 8 (mysql2)'],
+            ['State Management', 'Redux Toolkit'],
+            ['OS', 'Windows 10 / macOS / Linux'],
+            ['Tools', 'Docker, npm, Git, GitHub'],
+          ]
+        ),
         blank(),
+
+        h1('7. SDLC of the Project'),
+        h2('7.1 Identification Phase'),
+        p('Problem, tools, and resource requirements were identified. Synopsis covered title, objective, and hardware/software requirements.'),
+        h2('7.2 Development Phase'),
+        p('Includes requirement analysis, architecture design, ER modeling, API design, coding, integration of frontend with MySQL-backed APIs, and seeding demo data.'),
+        h2('7.3 Documentation & Evaluation Phase'),
+        p('Report, GitHub source submission, and demonstration material prepared for internal/external viva as per 23ONMCR-753.'),
+
+        // ============ ARCHITECTURE HEAVY SECTION ============
+        h1('8. System Architecture & Design'),
+        h2('8.1 Three-Tier Architecture'),
+        p('Cartingo follows a classic three-tier architecture that separates user interface, business logic, and data storage. This improves maintainability, scalability, and clarity for academic demonstration.'),
+        ...mono(
+          '+--------------------------------------------------------------+',
+          '|                 PRESENTATION TIER (UI)                       |',
+          '|   Next.js + React + Redux Toolkit + Tailwind CSS             |',
+          '|   Port: 3000                                                 |',
+          '+-----------------------------+--------------------------------+',
+          '                              |  HTTP REST JSON',
+          '                              v',
+          '+--------------------------------------------------------------+',
+          '|                 APPLICATION TIER (API)                       |',
+          '|   Node.js + Express.js REST Controllers                      |',
+          '|   Port: 5000                                                 |',
+          '+-----------------------------+--------------------------------+',
+          '                              |  SQL via mysql2 pool',
+          '                              v',
+          '+--------------------------------------------------------------+',
+          '|                 DATA TIER (RDBMS)                            |',
+          '|   MySQL 8 Database: gocart                                   |',
+          '|   Port: 3306                                                 |',
+          '+--------------------------------------------------------------+'
+        ),
+        caption('Figure 1: Three-Tier System Architecture'),
+
+        h2('8.2 High-Level Component Diagram'),
+        ...mono(
+          ' [Customer Browser]     [Store Dashboard]     [Admin Panel]',
+          '         \\                    |                    /',
+          '          \\                   |                   /',
+          '           +--------- Next.js Frontend ----------+',
+          '                         |',
+          '                         | fetch(/api/...)',
+          '                         v',
+          '              +----------------------+',
+          '              |   Express API Server |',
+          '              | products stores      |',
+          '              | orders  coupons      |',
+          '              | addresses ratings    |',
+          '              | dashboard            |',
+          '              +----------+-----------+',
+          '                         |',
+          '                         v',
+          '              +----------------------+',
+          '              | MySQL (8 tables)     |',
+          '              +----------------------+'
+        ),
+        caption('Figure 2: Component Interaction Overview'),
+
+        h2('8.3 Layer Responsibilities'),
+        simpleTable(
+          ['Layer', 'Responsibility'],
+          [
+            ['Presentation', 'Pages, forms, cart UI, dashboards, client validation'],
+            ['Application', 'REST endpoints, business rules, validation, aggregation'],
+            ['Data', 'Persistent storage, relations, integrity via FK constraints'],
+          ]
+        ),
+        blank(),
+
+        h2('8.4 Actor / Use-Case Overview'),
+        p('The system has three primary actors. Each actor interacts with a distinct set of use cases.'),
+        simpleTable(
+          ['Actor', 'Key Use Cases'],
+          [
+            ['Customer', 'Browse shop, view product, manage cart, add address, apply coupon, place order, rate product'],
+            ['Store Owner', 'Create store request, add product, manage stock, view/update orders, view earnings'],
+            ['Admin', 'Approve/reject stores, activate stores, manage coupons, view analytics dashboard'],
+          ]
+        ),
+        blank(),
+        ...mono(
+          '                 +----------------+',
+          '                 |    Customer    |',
+          '                 +--------+-------+',
+          '                          | Browse / Cart / Order / Rate',
+          '                          v',
+          '  +--------------+   +----+-----+---+   +-------------+',
+          '  | Store Owner  +-->|  Cartingo    |<--+    Admin    |',
+          '  +--------------+   |  Platform    |   +-------------+',
+          '   Manage Products   +--------------+    Approve Store',
+          '   Process Orders                        Manage Coupons'
+        ),
+        caption('Figure 3: Actors interacting with the Cartingo platform'),
+
+        h2('8.5 Level-0 Context Diagram (DFD Style)'),
+        p('At the highest level, external entities exchange information with the Cartingo system.'),
+        ...mono(
+          '  [Customer] ---- orders, reviews ----\\',
+          '                                       \\',
+          '  [Store Owner] -- products/orders ---->+----( Cartingo System )----> [MySQL DB]',
+          '                                       /',
+          '  [Admin] ----- approvals/coupons ----/'
+        ),
+        caption('Figure 4: Context-level data flow'),
+
+        h2('8.6 Level-1 Process Flow'),
+        numbered('Product Discovery Process — search/browse products from approved active stores.'),
+        numbered('Cart & Checkout Process — manage quantities, address, coupon, payment method.'),
+        numbered('Order Management Process — create order headers/items and update status.'),
+        numbered('Store Lifecycle Process — submit store → pending → approve/reject → activate.'),
+        numbered('Promotion Process — create/validate/delete coupon codes.'),
+        numbered('Feedback Process — submit and display product ratings/reviews.'),
+
+        h2('8.7 Purchase Flow (Sequence)'),
+        p('The complete customer purchase journey is shown below:'),
+        ...mono(
+          'Customer        Frontend         API Server          MySQL',
+          '   |               |                 |                 |',
+          '   |--open shop--->|                 |                 |',
+          '   |               |--GET /products->|                 |',
+          '   |               |                 |--SELECT-------->|',
+          '   |               |<--JSON list-----|<--rows----------|',
+          '   |--add to cart->| (Redux local)   |                 |',
+          '   |--checkout---->|                 |                 |',
+          '   |--apply coupon>|--GET /coupons/X>|--SELECT-------->|',
+          '   |--place order->|--POST /orders-->|--INSERT order-->|',
+          '   |               |                 |--INSERT items-->|',
+          '   |<--order OK----|<--201 JSON------|                 |',
+          '   |--view orders->|--GET /orders--->|--JOIN SELECT--->|'
+        ),
+        caption('Figure 5: Sequence flow for browsing and placing an order'),
+
+        h2('8.8 Store Approval Flow'),
+        ...mono(
+          'Seller                System                 Admin',
+          '  |                     |                      |',
+          '  |--submit store------>| status=pending       |',
+          '  |                     |--------------------->| list pending',
+          '  |                     |<--approve/reject-----|',
+          '  |                     | update status/active |',
+          '  |<--can sell if OK----|                      |'
+        ),
+        caption('Figure 6: Store onboarding and admin approval workflow'),
+
+        h2('8.9 Order Status Lifecycle'),
+        ...mono(
+          'ORDER_PLACED --> PROCESSING --> SHIPPED --> DELIVERED'
+        ),
+        caption('Figure 7: Order status state transitions (managed by store dashboard)'),
+
+        h2('8.10 Database ER Design'),
+        p('MySQL tables and relationships are designed with foreign keys to maintain referential integrity.'),
+        simpleTable(
+          ['Table', 'Purpose', 'Key Relations'],
+          [
+            ['users', 'User accounts', 'Referenced by stores, orders, ratings, addresses'],
+            ['stores', 'Seller shops', 'users (owner), products, orders'],
+            ['products', 'Catalog items', 'stores (owner store), order_items, ratings'],
+            ['addresses', 'Delivery address', 'users, orders'],
+            ['coupons', 'Discount codes', 'Referenced by orders via coupon_code'],
+            ['orders', 'Order header', 'users, stores, addresses, order_items'],
+            ['order_items', 'Order lines', 'orders, products'],
+            ['ratings', 'Reviews', 'products, users'],
+          ]
+        ),
+        blank(),
+        ...mono(
+          'users 1──* stores 1──* products 1──* ratings',
+          '  │                      │',
+          '  │                      └──* order_items *──1 orders',
+          '  └──* addresses 1──────────────┘',
+          'coupons (code) ───────────── referenced by orders.coupon_code'
+        ),
+        caption('Figure 8: Entity-relationship overview'),
+
+        h2('8.11 Folder / Module Structure'),
+        simpleTable(
+          ['Path', 'Description'],
+          [
+            ['app/(public)/', 'Customer pages: home, shop, cart, orders, create-store'],
+            ['app/store/', 'Seller dashboard pages'],
+            ['app/admin/', 'Admin dashboard pages'],
+            ['components/', 'Reusable UI components'],
+            ['lib/api.js', 'Frontend API client'],
+            ['server/', 'Express backend'],
+            ['server/routes/', 'REST route modules'],
+            ['server/schema.sql', 'MySQL table definitions'],
+            ['server/scripts/', 'DB init and seed scripts'],
+          ]
+        ),
+        blank(),
+
+        h1('9. Coding & Implementation'),
+        h2('9.1 Frontend'),
+        p('Next.js App Router renders customer and dashboard experiences. After page load, DataBootstrap fetches products and addresses from the API into Redux. Cart operations remain client-side for quick UX, while durable data is always written to MySQL through the API.'),
+        h2('9.2 Backend'),
+        p('Express exposes REST resources under /api. mysql2 connection pooling is used for efficient database access. Schema and seed scripts create tables and demo records for viva demonstration.'),
+        h2('9.3 Important APIs'),
+        bullet('GET/POST /api/products — list/add products; PATCH /api/products/:id/stock'),
+        bullet('GET/POST /api/stores — list/create stores; PATCH status/active'),
+        bullet('GET/POST /api/orders — list/place orders; PATCH status'),
+        bullet('GET/POST/DELETE /api/coupons — coupon management'),
+        bullet('GET/POST /api/addresses — address book'),
+        bullet('GET/POST /api/ratings — product reviews'),
+        bullet('GET /api/dashboard/admin and /api/dashboard/store — analytics'),
+
+        h1('10. How to Run'),
+        numbered(`Clone: git clone ${GITHUB_URL}.git`),
+        numbered('Start MySQL: npm run db:up'),
+        numbered('Create + seed tables: npm run db:init && npm run db:seed'),
+        numbered('Start API: npm run dev:server  → http://localhost:5000'),
+        numbered('Start UI: npm run dev  → http://localhost:3000'),
+        p(new TextRun({ text: 'Demo coupons: ', bold: true, font: 'Times New Roman', size: 24 }), 'OFF20, NEW20, OFF10'),
+        p(new TextRun({ text: 'DB (Docker): ', bold: true, font: 'Times New Roman', size: 24 }), '127.0.0.1 / gocart / gocart / gocart123'),
+        p(new TextRun({ text: 'Useful routes: ', bold: true, font: 'Times New Roman', size: 24 }), 'Customer `/` `/shop` `/cart` `/orders` | Store `/store` | Admin `/admin`'),
+
+        h1('11. Testing'),
+        bullet('API tests: products listing, store approval, coupon CRUD.'),
+        bullet('Functional tests: cart, address, coupon apply, place order, order status update.'),
+        bullet('Dashboard verification using seeded sample orders/revenue.'),
+        bullet('UI checks on customer/store/admin modules for desktop and mobile widths.'),
+
+        h1('12. Applications & Future Scope'),
+        p('Cartingo can be extended into campus marketplaces or SME multi-seller platforms. Future work may include JWT authentication, payment gateway integration, image upload pipeline, notifications, and cloud deployment (AWS/Vercel).'),
+
+        h1('13. Conclusion'),
+        p(`The project “${PROJECT_TITLE}” successfully demonstrates full-stack development with clear architecture, process flows, and MySQL-backed persistence. It meets MCA major project expectations for practical application development, RDBMS usage, and documentation. Source code is available at GitHub for evaluation.`),
         new Paragraph({
-          alignment: AlignmentType.CENTER,
+          spacing: { after: 160 },
           children: [
-            new TextRun({ text: 'Source code: ', size: 20 }),
+            new TextRun({ text: 'Repository: ', bold: true, font: 'Times New Roman', size: 24 }),
             new ExternalHyperlink({
-              children: [new TextRun({ text: GITHUB_URL, color: '0563C1', underline: {}, size: 20 })],
+              children: [new TextRun({ text: GITHUB_URL, color: '0563C1', underline: {}, font: 'Times New Roman', size: 24 })],
               link: GITHUB_URL,
             }),
           ],
+        }),
+
+        h1('14. Bibliography (APA Style)'),
+        p('Chandigarh University, Centre for Distance & Online Education. (n.d.). Guidelines for Major Project (23ONMCR-753).'),
+        p('Express.js. (n.d.). Fast, unopinionated, minimalist web framework for Node.js. https://expressjs.com/'),
+        p('Mozilla Developer Network. (n.d.). Web technology for developers. https://developer.mozilla.org/'),
+        p('Next.js. (n.d.). Documentation. https://nextjs.org/docs'),
+        p('Oracle. (n.d.). MySQL 8.0 reference manual. https://dev.mysql.com/doc/'),
+        p('Redux Toolkit. (n.d.). Official documentation. https://redux-toolkit.js.org/'),
+
+        blank(),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [new TextRun({ text: '— End of Soft Copy —', italics: true, size: 22, font: 'Times New Roman' })],
         }),
       ],
     },
@@ -382,21 +556,20 @@ const doc = new Document({
 });
 
 async function main() {
-  const outDir = path.join(__dirname, '..');
-  const outPath = path.join(outDir, `${STUDENT_NAME.replace(/\s+/g, '_')}_${COURSE_CODE}_Major_Project.docx`);
   const buffer = await Packer.toBuffer(doc);
-  fs.writeFileSync(outPath, buffer);
-  // Also copy into project docs folder
-  const docsDir = path.join(__dirname);
-  if (!fs.existsSync(docsDir)) fs.mkdirSync(docsDir, { recursive: true });
-  const projectCopy = path.join(docsDir, `${STUDENT_NAME.replace(/\s+/g, '_')}_${COURSE_CODE}_Major_Project.docx`);
-  fs.writeFileSync(projectCopy, buffer);
-  console.log('Created:', outPath);
-  console.log('Created:', projectCopy);
-  console.log('GitHub URL used:', GITHUB_URL);
+  const docsDir = path.join(__dirname, '..', 'docs');
+  fs.mkdirSync(docsDir, { recursive: true });
+  const fileName = `${STUDENT_NAME.replace(/\s+/g, '_')}_${COURSE_CODE}_Major_Project.docx`;
+  const projectPath = path.join(docsDir, fileName);
+  const rootPath = path.join(__dirname, '..', '..', fileName);
+  fs.writeFileSync(projectPath, buffer);
+  fs.writeFileSync(rootPath, buffer);
+  console.log('Created:', projectPath);
+  console.log('Created:', rootPath);
+  console.log('GitHub URL:', GITHUB_URL);
 }
 
-main().catch((err) => {
-  console.error(err);
+main().catch((e) => {
+  console.error(e);
   process.exit(1);
 });
